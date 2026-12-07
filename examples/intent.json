@@ -1,14 +1,15 @@
 {
-  "kv_in": [
-    "69kv"
-  ],
-  "kv_out": [
-    "13.8kv"
-  ],
+  "kv_in": "138kv",
+  "kv_out": "13.8kv",
+  "hv_scheme": "RING_BUS",
+  "lv_scheme": "MAIN_TIE_MAIN",
+  "num_lines": "2",
   "num_transformers": "2",
-  "rated_MVA": "300mva",
-  "percentZ": "6percentZ",
-  "hv_interrupting_kA": "40kA",
-  "feeder_thermal_A": "10A",
-  "reliability_target": "REDUNDANT"
+  "num_feeders": "2",
+  "rated_MVA": "50mva",
+  "percentZ": "10percentZ",
+  "hv_interrupting_kA": "31.5kA",
+  "feeder_thermal_A": "1200A",
+  "line_length_km": "20km",
+  "reliability_target": "N_1"
 }

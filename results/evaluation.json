@@ -1,55 +1,231 @@
 {
   "model": "models/blueprinter.pt",
   "split": "test",
-  "n": 503,
+  "n": 500,
   "grammar_mask": {
-    "n": 503,
     "counts": {
-      "grammatical": 503,
-      "parses": 503,
-      "passes_validator": 503,
-      "exact_match": 386,
-      "admissible_match": 503,
-      "component_counts": 386
+      "grammatical": 496,
+      "passes_validator": 477,
+      "passes_design_rules": 396,
+      "exact_match": 392,
+      "component_counts": 444
     },
-    "exact_match_by_candidates": {
-      "1": {
-        "exact": 165,
-        "n": 165
+    "exact_match_by_scheme": {
+      "BREAKER_AND_HALF + MAIN_TIE_MAIN": {
+        "exact": 33,
+        "n": 37
       },
-      "2": {
-        "exact": 91,
-        "n": 134
+      "BREAKER_AND_HALF + SECTIONALIZED_BUS": {
+        "exact": 25,
+        "n": 39
       },
-      "3": {
-        "exact": 130,
-        "n": 204
+      "BREAKER_AND_HALF + SINGLE_BUS": {
+        "exact": 30,
+        "n": 37
+      },
+      "DOUBLE_BUS + MAIN_TIE_MAIN": {
+        "exact": 15,
+        "n": 19
+      },
+      "DOUBLE_BUS + SECTIONALIZED_BUS": {
+        "exact": 7,
+        "n": 28
+      },
+      "DOUBLE_BUS + SINGLE_BUS": {
+        "exact": 30,
+        "n": 34
+      },
+      "RING_BUS + MAIN_TIE_MAIN": {
+        "exact": 27,
+        "n": 38
+      },
+      "RING_BUS + SECTIONALIZED_BUS": {
+        "exact": 3,
+        "n": 14
+      },
+      "RING_BUS + SINGLE_BUS": {
+        "exact": 42,
+        "n": 50
+      },
+      "SECTIONALIZED_BUS + MAIN_TIE_MAIN": {
+        "exact": 40,
+        "n": 45
+      },
+      "SECTIONALIZED_BUS + SECTIONALIZED_BUS": {
+        "exact": 8,
+        "n": 18
+      },
+      "SECTIONALIZED_BUS + SINGLE_BUS": {
+        "exact": 30,
+        "n": 31
+      },
+      "SINGLE_BUS + MAIN_TIE_MAIN": {
+        "exact": 33,
+        "n": 35
+      },
+      "SINGLE_BUS + SECTIONALIZED_BUS": {
+        "exact": 4,
+        "n": 5
+      },
+      "SINGLE_BUS + SINGLE_BUS": {
+        "exact": 65,
+        "n": 70
       }
-    }
+    },
+    "common_problems": [
+      [
+        "declared but never connected",
+        75
+      ],
+      [
+        "feeders, intent asks for 4",
+        19
+      ],
+      [
+        "lacks disconnectors on both sides",
+        13
+      ],
+      [
+        "feeders, intent asks for 3",
+        9
+      ],
+      [
+        "continuous 1200A below required 2000 A",
+        9
+      ],
+      [
+        "feeders, intent asks for 7",
+        8
+      ],
+      [
+        "feeders, intent asks for 2",
+        7
+      ],
+      [
+        "at 345kv connected to 115kv equipment",
+        7
+      ],
+      [
+        "ampacity below required 800 A",
+        7
+      ],
+      [
+        "at 230kv connected to 69kv equipment",
+        6
+      ]
+    ]
   },
   "no_mask": {
-    "n": 503,
     "counts": {
-      "grammatical": 503,
-      "parses": 503,
-      "passes_validator": 503,
-      "exact_match": 386,
-      "admissible_match": 503,
-      "component_counts": 386
+      "grammatical": 426,
+      "passes_validator": 420,
+      "passes_design_rules": 374,
+      "exact_match": 372,
+      "component_counts": 441
     },
-    "exact_match_by_candidates": {
-      "1": {
-        "exact": 165,
-        "n": 165
+    "exact_match_by_scheme": {
+      "BREAKER_AND_HALF + MAIN_TIE_MAIN": {
+        "exact": 33,
+        "n": 37
       },
-      "2": {
-        "exact": 91,
-        "n": 134
+      "BREAKER_AND_HALF + SECTIONALIZED_BUS": {
+        "exact": 20,
+        "n": 39
       },
-      "3": {
-        "exact": 130,
-        "n": 204
+      "BREAKER_AND_HALF + SINGLE_BUS": {
+        "exact": 29,
+        "n": 37
+      },
+      "DOUBLE_BUS + MAIN_TIE_MAIN": {
+        "exact": 11,
+        "n": 19
+      },
+      "DOUBLE_BUS + SECTIONALIZED_BUS": {
+        "exact": 3,
+        "n": 28
+      },
+      "DOUBLE_BUS + SINGLE_BUS": {
+        "exact": 30,
+        "n": 34
+      },
+      "RING_BUS + MAIN_TIE_MAIN": {
+        "exact": 25,
+        "n": 38
+      },
+      "RING_BUS + SECTIONALIZED_BUS": {
+        "exact": 3,
+        "n": 14
+      },
+      "RING_BUS + SINGLE_BUS": {
+        "exact": 42,
+        "n": 50
+      },
+      "SECTIONALIZED_BUS + MAIN_TIE_MAIN": {
+        "exact": 38,
+        "n": 45
+      },
+      "SECTIONALIZED_BUS + SECTIONALIZED_BUS": {
+        "exact": 6,
+        "n": 18
+      },
+      "SECTIONALIZED_BUS + SINGLE_BUS": {
+        "exact": 30,
+        "n": 31
+      },
+      "SINGLE_BUS + MAIN_TIE_MAIN": {
+        "exact": 33,
+        "n": 35
+      },
+      "SINGLE_BUS + SECTIONALIZED_BUS": {
+        "exact": 4,
+        "n": 5
+      },
+      "SINGLE_BUS + SINGLE_BUS": {
+        "exact": 65,
+        "n": 70
       }
-    }
+    },
+    "common_problems": [
+      [
+        "is incomplete",
+        74
+      ],
+      [
+        "declared but never connected",
+        47
+      ],
+      [
+        "feeders, intent asks for 4",
+        20
+      ],
+      [
+        "lacks disconnectors on both sides",
+        18
+      ],
+      [
+        "feeders, intent asks for 2",
+        11
+      ],
+      [
+        "feeders, intent asks for 3",
+        8
+      ],
+      [
+        "references undeclared disconnector528",
+        8
+      ],
+      [
+        "references undeclared disconnector536",
+        7
+      ],
+      [
+        "feeders, intent asks for 7",
+        7
+      ],
+      [
+        "at 115kv connected to 345kv equipment",
+        7
+      ]
+    ]
   }
 }
