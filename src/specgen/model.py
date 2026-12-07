@@ -35,28 +35,22 @@ import torch.nn.functional as F
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 from src.specgen.grammar_enforcer import GrammarEnforcer
 from src.specgen.vocabulary import ActionVocabulary
+from src.specgen.designs import INTENT_KEYS
 
-# Intent slots: (intent key, list position or None, maximum list length)
-INTENT_SLOTS: List[Tuple[str, Optional[int]]] = (
-    [('kv_in', i) for i in range(2)]
-    + [('kv_out', i) for i in range(6)]
-    + [('num_transformers', None), ('rated_MVA', None), ('percentZ', None),
-       ('hv_interrupting_kA', None), ('feeder_thermal_A', None), ('reliability_target', None)]
-)
-INTENT_KEYS = ['kv_in', 'kv_out', 'num_transformers', 'rated_MVA', 'percentZ',
-               'hv_interrupting_kA', 'feeder_thermal_A', 'reliability_target']
+# One cross-attention slot per intent field (see src/specgen/designs.py)
+INTENT_SLOTS: List[str] = list(INTENT_KEYS)
 
 
 @dataclass
 class MinimalConfig:
-    d_model: int = 96
+    d_model: int = 128
     n_heads: int = 4
-    n_layers: int = 2
+    n_layers: int = 4
     ff_mult: int = 2
-    max_seq_len: int = 256
+    max_seq_len: int = 1280
     dropout: float = 0.1
     learning_rate: float = 1e-3
-    batch_size: int = 64
+    batch_size: int = 32
     grammar_weight: float = 0.1   # weight of the grammar penalty; 0 disables it
     seed: int = 0
 
@@ -119,21 +113,14 @@ class MinimalActionModel:
 
     # ----- intent encoding -----
     def encode_intent(self, intent: Dict) -> torch.Tensor:
-        """Map an intent dict to one vocabulary id per slot (PAD for empty list slots)."""
-        missing = [k for k in INTENT_KEYS if k not in intent]
+        """Map an intent dict to one vocabulary id per slot."""
+        missing = [k for k in INTENT_SLOTS if k not in intent]
         if missing:
             raise ValueError(f'intent is missing keys: {missing}')
         ids = []
-        for key, pos in INTENT_SLOTS:
-            value = intent[key]
-            if pos is not None:
-                if not isinstance(value, list):
-                    raise ValueError(f'intent["{key}"] must be a list')
-                if len(value) > sum(1 for k, _ in INTENT_SLOTS if k == key):
-                    raise ValueError(f'intent["{key}"] has too many entries')
-                value = value[pos] if pos < len(value) else '<PAD>'
-            value = str(value)
-            if value not in self.vocab.token_to_id or value in ('<UNK>',):
+        for key in INTENT_SLOTS:
+            value = str(intent[key])
+            if value not in self.vocab.token_to_id or value in ('<UNK>', '<PAD>'):
                 raise ValueError(f'intent["{key}"] value {value!r} is not in the vocabulary')
             ids.append(self.vocab.token_to_id[value])
         return torch.tensor(ids, dtype=torch.long)
@@ -162,12 +149,14 @@ class MinimalActionModel:
         return prepared, table
 
     def _batches(self, prepared, shuffle: bool):
-        order = list(range(len(prepared)))
-        if shuffle:
-            random.shuffle(order)
+        """Batches of similar-length sequences (less padding); batch order is shuffled when training."""
+        order = sorted(range(len(prepared)), key=lambda i: len(prepared[i][1]))
         bs = self.config.batch_size
-        for start in range(0, len(order), bs):
-            batch = [prepared[i] for i in order[start:start + bs]]
+        chunks = [order[s:s + bs] for s in range(0, len(order), bs)]
+        if shuffle:
+            random.shuffle(chunks)
+        for chunk in chunks:
+            batch = [prepared[i] for i in chunk]
             intents = torch.stack([b[0] for b in batch])
             tokens = nn.utils.rnn.pad_sequence([b[1] for b in batch], batch_first=True, padding_value=self.pad_id)
             allowed = nn.utils.rnn.pad_sequence([b[2] for b in batch], batch_first=True, padding_value=0)
@@ -194,7 +183,7 @@ class MinimalActionModel:
         optimizer = torch.optim.AdamW(self.model.parameters(), lr=self.config.learning_rate, weight_decay=0.01)
         steps = num_epochs * math.ceil(len(train_prep) / self.config.batch_size)
         scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=self.config.learning_rate,
-                                                        total_steps=steps, pct_start=0.1)
+                                                        total_steps=steps, pct_start=min(0.5, max(0.1, 2.5 / steps)))
         history, best_val, best_state = [], float('inf'), None
         for epoch in range(1, num_epochs + 1):
             t0 = time.time()
@@ -238,44 +227,50 @@ class MinimalActionModel:
                        max_length: Optional[int] = None) -> List[List[str]]:
         """Generate one sequence per intent. Returns tokens including <START>, and <END> if produced.
 
-        use_grammar=True masks grammatically invalid tokens at each step. No repair is applied afterwards.
+        use_grammar=True masks grammatically invalid tokens at each step; when the grammar allows exactly
+        one token it is appended without running the model. No repair is applied afterwards.
         temperature=0 is greedy decoding.
         """
         self.model.eval()
         max_length = min(max_length or self.config.max_seq_len, self.config.max_seq_len)
         intent_ids = torch.stack([self.encode_intent(i) for i in intents]).to(self.device)
         B = len(intents)
-        tokens = torch.full((B, 1), self.start_id, dtype=torch.long, device=self.device)
+        seqs = [['<START>'] for _ in range(B)]
         states = [self.grammar.new_state() for _ in range(B)]
         for s in states:
             s.advance('<START>')
-        done = torch.zeros(B, dtype=torch.bool)
-        for _ in range(max_length - 1):
-            logits = self.model(intent_ids, tokens)[:, -1, :].cpu()
+        done = [False] * B
+
+        def append(i: int, tok: str):
+            seqs[i].append(tok)
+            states[i].advance(tok)
+            if tok == '<END>' or len(seqs[i]) >= max_length:
+                done[i] = True
+
+        while not all(done):
+            # rows whose next token is forced by the grammar need no model call
             if use_grammar:
-                mask = torch.stack([self.grammar.allowed_mask(s.valid_next()) if not done[i]
-                                    else torch.ones(logits.shape[-1], dtype=torch.bool)
-                                    for i, s in enumerate(states)])
+                for i in range(B):
+                    while not done[i] and len(states[i].valid_next()) == 1:
+                        append(i, next(iter(states[i].valid_next())))
+            active = [i for i in range(B) if not done[i]]
+            if not active:
+                break
+            rows = [torch.tensor(self.vocab.encode(seqs[i])) for i in active]
+            tokens = nn.utils.rnn.pad_sequence(rows, batch_first=True, padding_value=self.pad_id).to(self.device)
+            logits_all = self.model(intent_ids[active], tokens).cpu()
+            last = torch.tensor([len(seqs[i]) - 1 for i in active])
+            logits = logits_all[torch.arange(len(active)), last]
+            if use_grammar:
+                mask = torch.stack([self.grammar.allowed_mask(states[i].valid_next()) for i in active])
                 logits = logits.masked_fill(~mask, float('-inf'))
             if temperature > 0:
                 next_ids = torch.multinomial((logits / temperature).softmax(-1), 1).squeeze(1)
             else:
                 next_ids = logits.argmax(-1)
-            next_ids[done] = self.pad_id
-            for i in range(B):
-                if not done[i]:
-                    tok = self.vocab.id_to_token[next_ids[i].item()]
-                    states[i].advance(tok)
-                    if tok == '<END>':
-                        done[i] = True
-            tokens = torch.cat([tokens, next_ids.unsqueeze(1).to(self.device)], dim=1)
-            if done.all():
-                break
-        out = []
-        for row in tokens.tolist():
-            seq = [self.vocab.id_to_token[t] for t in row if t != self.pad_id]
-            out.append(seq[:seq.index('<END>') + 1] if '<END>' in seq else seq)
-        return out
+            for row, i in enumerate(active):
+                append(i, self.vocab.id_to_token[next_ids[row].item()])
+        return seqs
 
     def generate(self, intent: Dict, use_grammar: bool = True, temperature: float = 0.0,
                  num_candidates: int = 1) -> List[List[str]]:

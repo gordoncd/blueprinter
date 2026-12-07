@@ -9,8 +9,8 @@ a time and reports the set of tokens that may legally come next. It enforces
 - the statement structure of src/dsl/grammar_ebnf.lark (each action is followed by
   its parameters in a fixed order, CONNECT takes a bracketed list, the program
   ends with EMIT_SPEC <END>), and
-- two declaration rules: an ADD_* statement must introduce a new id of its own
-  component type, and an id may only be referenced (in CONNECT, APPEND_TO_BAY,
+- two declaration rules: an ADD_* statement must introduce the next unused id
+  of its own component type (ids are numbered in order), and an id may only be referenced (in CONNECT, APPEND_TO_BAY,
   ADD_BAY or ADD_COUPLER) after it has been declared.
 
 GrammarEnforcer wraps the state machine with helpers for masking logits,
@@ -47,7 +47,7 @@ ACTION_PARAMS: Dict[str, List[Tuple[str, str]]] = {
                         ('kv_out=', 'VOLTAGE'), ('tert_kv=', 'VOLTAGE'), ('rated_MVA=', 'MVA'),
                         ('vector_group=', 'VECTOR_GROUP'), ('percentZ=', 'PERCENTZ')],
     'ADD_LINE': [('id=', 'NEW_ID:line'), ('kv=', 'VOLTAGE'), ('kind=', 'LINE_KIND'),
-                 ('length_km=', 'NUMBER'), ('thermal_A=', 'CURRENT')],
+                 ('length_km=', 'LENGTH'), ('thermal_A=', 'CURRENT')],
     'APPEND_TO_BAY': [('bay_id=', 'REF_ID'), ('object_id=', 'REF_ID')],
     'CONNECT': [('series=', 'LIST')],
     'VALIDATE': [],
@@ -120,7 +120,11 @@ class GrammarState:
         return frozenset()
 
     def _free_ids(self, id_type: str) -> FrozenSet[str]:
-        return frozenset(i for i in self.g.ids_by_type[id_type] if i not in self.declared)
+        # Ids are canonical: a new component takes the lowest unused id of its type.
+        for i in self.g.ids_by_type[id_type]:
+            if i not in self.declared:
+                return frozenset({i})
+        return frozenset()
 
     def _refs_satisfiable(self, action: str) -> bool:
         n_refs = sum(1 for _, t in ACTION_PARAMS[action] if t == 'REF_ID')
@@ -187,6 +191,7 @@ class GrammarEnforcer:
             'KA': frozenset(tok for tok in v if re.fullmatch(r'[\d.]+kA', tok)),
             'CURRENT': frozenset(tok for tok in v if re.fullmatch(r'[\d.]+k?A', tok)),
             'NUMBER': frozenset(tok for tok in v if re.fullmatch(r'\d+', tok)),
+            'LENGTH': frozenset(tok for tok in v if re.fullmatch(r'[\d.]+km', tok)),
             'VECTOR_GROUP': vector_groups,
             'BAY_KIND': frozenset(self.token_sets['bay_kinds']),
             'BREAKER_KIND': frozenset(self.token_sets['breaker_kinds']),
@@ -286,7 +291,7 @@ class GrammarEnforcer:
         """Convert a value token to DSL text: strip units, quote strings."""
         if token in self.vector_groups:
             return f'"{token}"'
-        for suffix in ('kv', 'mva', 'percentZ'):
+        for suffix in ('kv', 'mva', 'percentZ', 'km'):
             if token.endswith(suffix):
                 return token[:-len(suffix)]
         if re.fullmatch(r'[\d.]+kA', token):

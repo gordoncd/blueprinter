@@ -20,7 +20,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--corpus', default=DEFAULT_CORPUS)
     p.add_argument('--out', default='models/blueprinter.pt')
-    p.add_argument('--epochs', type=int, default=20)
+    p.add_argument('--epochs', type=int, default=12)
     p.add_argument('--d-model', type=int, default=defaults.d_model)
     p.add_argument('--layers', type=int, default=defaults.n_layers)
     p.add_argument('--heads', type=int, default=defaults.n_heads)

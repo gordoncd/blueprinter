@@ -1,4 +1,3 @@
-import json
 import os
 import random
 import sys
@@ -8,6 +7,7 @@ import pytest
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 sys.path.insert(0, ROOT)
 from src.dsl.parser import parse
+from src.specgen.designs import build_design, sample_intent
 from src.specgen.grammar_enforcer import GrammarEnforcer
 from src.specgen.vocabulary import ActionVocabulary
 
@@ -31,12 +31,12 @@ def test_simple_program_is_grammatical_and_valid():
     assert G.validate_sequence(SIMPLE) == (True, None)
 
 
-def test_corpus_sample_is_accepted_at_every_step():
-    with open(os.path.join(ROOT, 'data', 'training_corpus.json')) as f:
-        corpus = json.load(f)
-    for ex in random.Random(0).sample(corpus, 300):
-        assert G.check_grammar_violation(ex['sequence']) is None
-        assert G.is_grammatical(ex['sequence'])
+def test_generated_designs_are_accepted_at_every_step():
+    rng = random.Random(0)
+    for _ in range(100):
+        tokens = build_design(sample_intent(rng))
+        assert G.check_grammar_violation(tokens) is None
+        assert G.is_grammatical(tokens)
 
 
 def test_wrong_value_type_is_rejected():
@@ -50,10 +50,10 @@ def test_ids_must_be_declared_before_use():
     assert allowed == {'bus101'}                          # bus100 already in the list, nothing else declared
 
 
-def test_ids_cannot_be_redeclared():
+def test_new_ids_are_the_next_unused_id():
     prefix = SIMPLE[:6] + ['ADD_BUS', 'id=']
-    assert 'bus100' not in G.get_valid_next_tokens(prefix)
-    assert 'bus101' in G.get_valid_next_tokens(prefix)
+    assert G.get_valid_next_tokens(prefix) == {'bus101'}            # bus100 taken; ids are numbered in order
+    assert G.get_valid_next_tokens(['<START>', 'ADD_LINE', 'id=']) == {'line701'}
 
 
 def test_program_must_end_with_emit_spec():
@@ -67,6 +67,10 @@ def test_tokens_to_dsl_parses():
     assert 'vector_group="Dd0"' in text
     ir = parse(text)
     assert set(ir.objects) == {'bus100', 'bus101', 'transformer601'}
+
+
+def test_line_length_is_converted():
+    assert G._convert_value_token('20km', 'length_km=') == '20'
 
 
 def test_current_in_kiloamps_is_converted_to_amps():
