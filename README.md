@@ -16,7 +16,7 @@ The meat of the project comes from the dsl generation step (intent.json -> bluep
 
 ## Project Idea:
 
-Transformers are good at understanding grammatical structure with the right data.  LLMs don't automatically understand text, they take numbers in as data and output numbers. So we need to convert text to numbers, and then back to text. This is called tokenization.  There is a whole research field around tokeninzing text, and it is a very important part of the process. 
+Transformers are good at understanding grammatical structure with the right data.  LLMs don't automatically understand text, they take numbers in as data and output numbers. So we need to convert text to numbers, and then back to text. This is called tokenization.  There is a whole research field around tokenizing text, and it is a very important part of the process. 
 
 For simple LLMs, they used character or word level tokenization, which has its problems for a general purpose model. For example, the word "substation" would be a single token, but it is actually made up of smaller parts that have meaning. They use what's called Byte Pair Encoding (BPE) to tokenize text, which is a compromise between character and word level tokenization. It breaks down words into subwords, which allows the model to understand the structure of the language better.
 
