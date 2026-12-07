@@ -209,3 +209,4 @@ __marimo__/
 # Project
 .DS_Store
 /*.json
+results/*_outputs.json

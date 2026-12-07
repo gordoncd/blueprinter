@@ -1,0 +1,14 @@
+{
+  "kv_in": [
+    "69kv"
+  ],
+  "kv_out": [
+    "13.8kv"
+  ],
+  "num_transformers": "2",
+  "rated_MVA": "300mva",
+  "percentZ": "6percentZ",
+  "hv_interrupting_kA": "40kA",
+  "feeder_thermal_A": "10A",
+  "reliability_target": "REDUNDANT"
+}

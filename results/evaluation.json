@@ -1,0 +1,55 @@
+{
+  "model": "models/blueprinter.pt",
+  "split": "test",
+  "n": 503,
+  "grammar_mask": {
+    "n": 503,
+    "counts": {
+      "grammatical": 503,
+      "parses": 503,
+      "passes_validator": 503,
+      "exact_match": 386,
+      "admissible_match": 503,
+      "component_counts": 386
+    },
+    "exact_match_by_candidates": {
+      "1": {
+        "exact": 165,
+        "n": 165
+      },
+      "2": {
+        "exact": 91,
+        "n": 134
+      },
+      "3": {
+        "exact": 130,
+        "n": 204
+      }
+    }
+  },
+  "no_mask": {
+    "n": 503,
+    "counts": {
+      "grammatical": 503,
+      "parses": 503,
+      "passes_validator": 503,
+      "exact_match": 386,
+      "admissible_match": 503,
+      "component_counts": 386
+    },
+    "exact_match_by_candidates": {
+      "1": {
+        "exact": 165,
+        "n": 165
+      },
+      "2": {
+        "exact": 91,
+        "n": 134
+      },
+      "3": {
+        "exact": 130,
+        "n": 204
+      }
+    }
+  }
+}
