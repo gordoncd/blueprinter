@@ -71,8 +71,8 @@ class ActionVocabulary:
                 if line.startswith('"'):
                     # Handle various quote formats: "token", "token," "token"
                     token = line.rstrip(',').strip('"')
-                    # Skip empty tokens
-                    if token:
+                    # Skip empty and repeated tokens (ids must be unique)
+                    if token and token not in vocab:
                         vocab.append(token)
         
         return vocab
